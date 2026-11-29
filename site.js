@@ -2,6 +2,8 @@
   const copy = globalThis.tempoCopy;
   const picker = document.getElementById("languages");
   if (!copy || !picker) return;
+  const siteRoot = new URL(".", document.currentScript.src);
+  const publishedLanguage = document.documentElement.dataset.locale;
   const names = {
     en: "English", vi: "Tiếng Việt", es: "Español", "pt-BR": "Português (Brasil)", hi: "हिन्दी",
     id: "Bahasa Indonesia", ru: "Русский", ar: "العربية", fr: "Français", de: "Deutsch",
@@ -34,11 +36,18 @@
     .map((key) => new Option(names[key], key)));
   let remembered;
   try { remembered = localStorage.getItem("tempo-language"); } catch {}
-  const preferred = [remembered, ...(navigator.languages || [navigator.language])]
+  const explicit = new URLSearchParams(location.search).get("lang");
+  const preferred = [publishedLanguage, explicit, remembered, ...(navigator.languages || [navigator.language])]
     .filter(Boolean).map(matchLanguage).find(Boolean);
   setLanguage(preferred || "en");
   picker.addEventListener("change", () => {
     setLanguage(picker.value);
     try { localStorage.setItem("tempo-language", picker.value); } catch {}
+    if (document.querySelector(".hero")) {
+      const route = picker.value === "en" ? "./?lang=en" : "lang/" + picker.value + "/";
+      const destination = new URL(route, siteRoot);
+      destination.hash = location.hash;
+      location.assign(destination);
+    }
   });
 })();
